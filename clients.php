@@ -1,0 +1,115 @@
+<?php 
+include 'config.php'; 
+
+// Handle form submissions
+$message = '';
+if ($_POST) {
+    if (isset($_POST['action'])) {
+        if ($_POST['action'] == 'add') {
+            $stmt = $conn->prepare("INSERT INTO Client (client_name) VALUES (?)");
+            $stmt->bind_param("s", $_POST['client_name']);
+            if ($stmt->execute()) {
+                $message = "✅ Client added successfully!";
+            } else {
+                $message = "❌ Error: " . $stmt->error;
+            }
+        }
+        
+        if ($_POST['action'] == 'delete') {
+            $stmt = $conn->prepare("DELETE FROM Client WHERE client_id = ?");
+            $stmt->bind_param("i", $_POST['client_id']);
+            if ($stmt->execute()) {
+                $message = "✅ Client deleted!";
+            }
+        }
+    }
+}
+
+// Fetch all clients
+$result = $conn->query("SELECT * FROM Client ORDER BY client_name");
+$conn->close();
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>👥 Client Management</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <a href="index.php" class="back-btn">
+                <i class="fas fa-home"></i> Home
+            </a>
+            <h1>👥 Client Management</h1>
+        </div>
+
+        <div class="content">
+            <!-- MESSAGE -->
+            <?php if ($message): ?>
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i> <?= $message ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- ADD FORM -->
+            <div class="card">
+                <h2><i class="fas fa-plus"></i> Add New Client</h2>
+                <form method="POST">
+                    <div class="form-group">
+                        <label>Client Name</label>
+                        <input type="text" name="client_name" required placeholder="Enter client name">
+                        <button type="submit" name="action" value="add" class="btn btn-primary">
+                            ➕ Add Client
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- CLIENTS TABLE -->
+            <div class="card">
+                <h2>Clients (<?= $result->num_rows ?>)</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php while ($row = $result->fetch_assoc()): ?>
+                            <tr>
+                                <td><strong>#<?= $row['client_id'] ?></strong></td>
+                                <td><?= htmlspecialchars($row['client_name']) ?></td>
+                                <td>
+                                    <form method="POST" style="display:inline;">
+                                        <input type="hidden" name="client_id" value="<?= $row['client_id'] ?>">
+                                        <button type="submit" name="action" value="delete" 
+                                                class="btn btn-danger btn-small"
+                                                onclick="return confirm('Delete <?= htmlspecialchars($row['client_name']) ?>?')">
+                                            🗑️ Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BACK LINKS -->
+            <div class="links">
+                <a href="index.php" class="btn btn-secondary">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
